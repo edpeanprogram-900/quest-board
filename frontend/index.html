@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuestBoard MVP</title>
+</head>
+<body>
+  <main>
+    <h1>QuestBoard — Tablón de anuncios</h1>
+    <button id="btn-cargar" type="button">Cargar anuncios</button>
+    <p id="estado"></p>
+    <ul id="lista-anuncios"></ul>
+  </main>
+
+  <script>
+    const btn = document.getElementById('btn-cargar');
+    const estado = document.getElementById('estado');
+    const lista = document.getElementById('lista-anuncios');
+
+    async function cargarAnuncios() {
+      estado.textContent = 'Cargando...';
+      lista.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/anuncios');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const anuncios = await res.json();
+        estado.textContent = `Anuncios encontrados: ${anuncios.length}`;
+
+        for (const a of anuncios) {
+          const li = document.createElement('li');
+          li.textContent = `${a.titulo} (${a.sistema_juego} · ${a.tipo_anuncio}) — Contacto: ${a.contacto}`;
+          lista.appendChild(li);
+        }
+      } catch (err) {
+        estado.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    btn.addEventListener('click', cargarAnuncios);
+    cargarAnuncios();
+  </script>
+</body>
+</html>
