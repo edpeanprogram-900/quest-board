@@ -3,44 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuestBoard MVP</title>
+  <title>QuestBoard - MVP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; }
+    h1, h2 { margin-bottom: 0.75rem; }
+    section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+    form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
+    form.grid textarea { grid-column: 1 / -1; min-height: 80px; }
+    form.grid .acciones { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    input, select, textarea, button { padding: 0.55rem; font-size: 0.95rem; }
+    #estado { margin-bottom: 1rem; font-weight: 600; }
+    #mensaje-crear, #mensaje-editar { margin-top: 0.75rem; font-weight: 600; }
+    .tarjeta { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .tarjeta h3 { margin: 0 0 0.5rem 0; }
+    .meta { font-size: 0.9rem; color: #444; margin: 0.25rem 0; }
+    .acciones-tarjeta { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    .oculto { display: none; }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>QuestBoard — Tablón de anuncios</h1>
-    <button id="btn-cargar" type="button">Cargar anuncios</button>
-    <p id="estado"></p>
-    <ul id="lista-anuncios"></ul>
-  </main>
+  <h1>QuestBoard</h1>
 
-  <script>
-    const btn = document.getElementById('btn-cargar');
-    const estado = document.getElementById('estado');
-    const lista = document.getElementById('lista-anuncios');
+  <section>
+    <h2>Crear anuncio</h2>
+    <form id="form-crear" class="grid">
+      <input type="text" id="crear-titulo" placeholder="Título (ej. Mesa inicial)" required />
 
-    async function cargarAnuncios() {
-      estado.textContent = 'Cargando...';
-      lista.innerHTML = '';
+      <select id="crear-tipo" required>
+        <option value="">Tipo de anuncio...</option>
+        <option value="BUSCO_JUGADORES">Busco jugadores</option>
+        <option value="BUSCO_MASTER">Busco máster</option>
+      </select>
 
-      try {
-        const res = await fetch('/api/anuncios');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      <input type="text" id="crear-sistema" placeholder="Sistema (ej. D&D 5e)" required />
 
-        const anuncios = await res.json();
-        estado.textContent = `Anuncios encontrados: ${anuncios.length}`;
+      <select id="crear-modalidad" required>
+        <option value="">Modalidad...</option>
+        <option value="ONLINE">Online</option>
+        <option value="PRESENCIAL">Presencial</option>
+      </select>
 
-        for (const a of anuncios) {
-          const li = document.createElement('li');
-          li.textContent = `${a.titulo} (${a.sistema_juego} · ${a.tipo_anuncio}) — Contacto: ${a.contacto}`;
-          lista.appendChild(li);
-        }
-      } catch (err) {
-        estado.textContent = `Error: ${err.message}`;
-      }
-    }
+      <input type="text" id="crear-rol" placeholder="Rol buscado (ej. Soporte)" required />
+      <input type="text" id="crear-experiencia" placeholder="Experiencia req. (ej. Iniciación)" required />
+      <input type="number" id="crear-plazas" min="0" step="1" placeholder="Plazas disponibles (ej. 4)" required />
+      <input type="text" id="crear-contacto" placeholder="Contacto (ej. discord: dm_phandalin)" required />
 
-    btn.addEventListener('click', cargarAnuncios);
-    cargarAnuncios();
-  </script>
+      <textarea id="crear-descripcion" placeholder="Descripción de la partida..." required></textarea>
+
+      <div class="acciones">
+        <button type="submit" id="btn-crear">Publicar anuncio</button>
+        <button type="button" id="btn-limpiar-crear">Limpiar formulario</button>
+      </div>
+    </form>
+    <p id="mensaje-crear"></p>
+  </section>
+
+  <section id="seccion-editar" class="oculto">
+    <h2>Editar anuncio #<span id="editar-id-label"></span></h2>
+    <form id="form-editar" class="grid">
+      <input type="hidden" id="editar-id" />
+      <input type="text" id="editar-titulo" placeholder="Título" required />
+
+      <select id="editar-tipo" required>
+        <option value="">Tipo de anuncio...</option>
+        <option value="BUSCO_JUGADORES">Busco jugadores</option>
+        <option value="BUSCO_MASTER">Busco máster</option>
+      </select>
+
+      <input type="text" id="editar-sistema" placeholder="Sistema" required />
+
+      <select id="editar-modalidad" required>
+        <option value="">Modalidad...</option>
+        <option value="ONLINE">Online</option>
+        <option value="PRESENCIAL">Presencial</option>
+      </select>
+
+      <input type="text" id="editar-rol" placeholder="Rol buscado" required />
+      <input type="text" id="editar-experiencia" placeholder="Experiencia req." required />
+      <input type="number" id="editar-plazas" min="0" step="1" placeholder="Plazas disponibles" required />
+      <input type="text" id="editar-contacto" placeholder="Contacto" required />
+
+      <textarea id="editar-descripcion" placeholder="Descripción de la partida..." required></textarea>
+
+      <div class="acciones">
+        <button type="submit" id="btn-guardar-edicion">Guardar cambios</button>
+        <button type="button" id="btn-cancelar-edicion">Cancelar</button>
+      </div>
+    </form>
+    <p id="mensaje-editar"></p>
+  </section>
+
+  <section>
+    <h2>Buscar y filtrar</h2>
+    <form id="form-filtros" class="grid">
+      <select id="filtro-tipo">
+        <option value="">Todos los tipos</option>
+        <option value="BUSCO_JUGADORES">Busco jugadores</option>
+        <option value="BUSCO_MASTER">Busco máster</option>
+      </select>
+
+      <input type="text" id="filtro-sistema" placeholder="Sistema (ej. D&D 5e)" />
+
+      <select id="filtro-modalidad">
+        <option value="">Todas las modalidades</option>
+        <option value="ONLINE">Online</option>
+        <option value="PRESENCIAL">Presencial</option>
+      </select>
+
+      <input type="text" id="filtro-q" placeholder="Buscar en título o descripción..." />
+
+      <div class="acciones">
+        <button type="submit">Filtrar</button>
+        <button type="button" id="btn-limpiar">Limpiar</button>
+      </div>
+    </form>
+  </section>
+
+  <p id="estado">Cargando anuncios...</p>
+  <div id="lista-anuncios"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
