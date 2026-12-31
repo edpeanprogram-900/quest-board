@@ -3,125 +3,459 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuestBoard - MVP</title>
+  <title>QuestBoard MVP</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; }
-    h1, h2 { margin-bottom: 0.75rem; }
-    section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
-    form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
-    form.grid textarea { grid-column: 1 / -1; min-height: 80px; }
-    form.grid .acciones { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    input, select, textarea, button { padding: 0.55rem; font-size: 0.95rem; }
-    #estado { margin-bottom: 1rem; font-weight: 600; }
-    #mensaje-crear, #mensaje-editar { margin-top: 0.75rem; font-weight: 600; }
-    .tarjeta { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-    .tarjeta h3 { margin: 0 0 0.5rem 0; }
-    .meta { font-size: 0.9rem; color: #444; margin: 0.25rem 0; }
-    .acciones-tarjeta { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-    .oculto { display: none; }
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    fieldset { margin-bottom: 1.5rem; padding: 1rem; }
+    .fila { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .auth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    label { display: flex; flex-direction: column; font-size: 0.9rem; gap: 0.25rem; flex: 1 1 180px; }
+    textarea { width: 100%; min-height: 70px; }
+    .anuncio { border: 1px solid #ccc; padding: 0.75rem; margin-bottom: 0.75rem; }
+    .acciones { display: flex; gap: 0.5rem; margin-top: 0.5rem; align-items: center; }
+    .barra-sesion { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; border: 1px solid #ddd; margin-bottom: 1rem; }
+    #estado { font-weight: 600; }
+    #mensaje-auth { font-weight: 600; min-height: 1.2em; }
   </style>
 </head>
 <body>
-  <h1>QuestBoard</h1>
+  <main>
+    <h1>QuestBoard — Tablón de anuncios</h1>
 
-  <section>
-    <h2>Crear anuncio</h2>
-    <form id="form-crear" class="grid">
-      <input type="text" id="crear-titulo" placeholder="Título (ej. Mesa inicial)" required />
+    <section class="barra-sesion" aria-label="Estado de sesión">
+      <span id="info-sesion">Comprobando sesión...</span>
+      <button id="btn-logout" type="button" hidden>Cerrar sesión</button>
+    </section>
 
-      <select id="crear-tipo" required>
-        <option value="">Tipo de anuncio...</option>
-        <option value="BUSCO_JUGADORES">Busco jugadores</option>
-        <option value="BUSCO_MASTER">Busco máster</option>
-      </select>
+    <section id="panel-auth" class="auth-grid">
+      <fieldset>
+        <legend>Iniciar sesión</legend>
+        <form id="form-login">
+          <div class="fila">
+            <label>
+              Email
+              <input id="login-email" name="email" type="email" required />
+            </label>
+            <label>
+              Contraseña
+              <input id="login-password" name="password" type="password" required />
+            </label>
+          </div>
+          <button type="submit">Entrar</button>
+        </form>
+      </fieldset>
 
-      <input type="text" id="crear-sistema" placeholder="Sistema (ej. D&D 5e)" required />
+      <fieldset>
+        <legend>Registrarse</legend>
+        <form id="form-register">
+          <div class="fila">
+            <label>
+              Nombre de usuario
+              <input id="reg-usuario" name="nombre_usuario" required />
+            </label>
+            <label>
+              Email
+              <input id="reg-email" name="email" type="email" required />
+            </label>
+            <label>
+              Contraseña (mín. 8)
+              <input id="reg-password" name="password" type="password" minlength="8" required />
+            </label>
+          </div>
+          <button type="submit">Crear cuenta</button>
+        </form>
+      </fieldset>
+    </section>
+    <p id="mensaje-auth"></p>
 
-      <select id="crear-modalidad" required>
-        <option value="">Modalidad...</option>
-        <option value="ONLINE">Online</option>
-        <option value="PRESENCIAL">Presencial</option>
-      </select>
+    <fieldset>
+      <legend>Filtros</legend>
+      <form id="form-filtros">
+        <div class="fila">
+          <label>
+            Tipo de anuncio
+            <input id="filtro-tipo" name="tipo_anuncio" placeholder="BUSCO_JUGADORES" />
+          </label>
+          <label>
+            Sistema de juego
+            <input id="filtro-sistema" name="sistema_juego" placeholder="D&amp;D 5e" />
+          </label>
+          <label>
+            Modalidad / tipo
+            <input id="filtro-modalidad" name="modalidad_o_tipo" placeholder="ONLINE" />
+          </label>
+          <label>
+            Texto libre (q)
+            <input id="filtro-q" name="q" placeholder="campaña, lunes..." />
+          </label>
+        </div>
+        <div class="acciones">
+          <button type="submit">Filtrar</button>
+          <button id="btn-limpiar-filtros" type="button">Limpiar</button>
+        </div>
+      </form>
+    </fieldset>
 
-      <input type="text" id="crear-rol" placeholder="Rol buscado (ej. Soporte)" required />
-      <input type="text" id="crear-experiencia" placeholder="Experiencia req. (ej. Iniciación)" required />
-      <input type="number" id="crear-plazas" min="0" step="1" placeholder="Plazas disponibles (ej. 4)" required />
-      <input type="text" id="crear-contacto" placeholder="Contacto (ej. discord: dm_phandalin)" required />
+    <fieldset id="panel-anuncio" hidden>
+      <legend id="titulo-form">Crear anuncio</legend>
+      <form id="form-anuncio">
+        <input type="hidden" id="anuncio-id" />
+        <div class="fila">
+          <label>
+            Título *
+            <input id="titulo" name="titulo" required />
+          </label>
+          <label>
+            Tipo de anuncio *
+            <select id="tipo_anuncio" name="tipo_anuncio" required>
+              <option value="BUSCO_JUGADORES">BUSCO_JUGADORES</option>
+              <option value="BUSCO_MASTER">BUSCO_MASTER</option>
+            </select>
+          </label>
+          <label>
+            Sistema de juego *
+            <input id="sistema_juego" name="sistema_juego" required placeholder="D&amp;D 5e" />
+          </label>
+        </div>
+        <div class="fila">
+          <label>
+            Modalidad / tipo *
+            <select id="modalidad_o_tipo" name="modalidad_o_tipo" required>
+              <option value="ONLINE">ONLINE</option>
+              <option value="PRESENCIAL">PRESENCIAL</option>
+            </select>
+          </label>
+          <label>
+            Rol buscado
+            <input id="rol_buscado" name="rol_buscado" />
+          </label>
+          <label>
+            Experiencia req.
+            <input id="experiencia_req" name="experiencia_req" />
+          </label>
+          <label>
+            Plazas disponibles *
+            <input id="plazas_disponibles" name="plazas_disponibles" type="number" min="1" value="1" required />
+          </label>
+        </div>
+        <div class="fila">
+          <label>
+            Contacto externo (Discord, email, enlace) *
+            <input id="contacto" name="contacto" required placeholder="discord:usuario#0000" />
+          </label>
+        </div>
+        <div class="fila">
+          <label>
+            Descripción *
+            <textarea id="descripcion" name="descripcion" required></textarea>
+          </label>
+        </div>
+        <div class="acciones">
+          <button id="btn-guardar" type="submit">Publicar anuncio</button>
+          <button id="btn-cancelar" type="button" hidden>Cancelar edición</button>
+        </div>
+      </form>
+    </fieldset>
 
-      <textarea id="crear-descripcion" placeholder="Descripción de la partida..." required></textarea>
+    <p id="estado"></p>
+    <div id="lista-anuncios"></div>
+  </main>
 
-      <div class="acciones">
-        <button type="submit" id="btn-crear">Publicar anuncio</button>
-        <button type="button" id="btn-limpiar-crear">Limpiar formulario</button>
-      </div>
-    </form>
-    <p id="mensaje-crear"></p>
-  </section>
+  <script>
+    let usuarioActual = null;
 
-  <section id="seccion-editar" class="oculto">
-    <h2>Editar anuncio #<span id="editar-id-label"></span></h2>
-    <form id="form-editar" class="grid">
-      <input type="hidden" id="editar-id" />
-      <input type="text" id="editar-titulo" placeholder="Título" required />
+    const infoSesion = document.getElementById('info-sesion');
+    const btnLogout = document.getElementById('btn-logout');
+    const panelAuth = document.getElementById('panel-auth');
+    const mensajeAuth = document.getElementById('mensaje-auth');
+    const formLogin = document.getElementById('form-login');
+    const formRegister = document.getElementById('form-register');
 
-      <select id="editar-tipo" required>
-        <option value="">Tipo de anuncio...</option>
-        <option value="BUSCO_JUGADORES">Busco jugadores</option>
-        <option value="BUSCO_MASTER">Busco máster</option>
-      </select>
+    const panelAnuncio = document.getElementById('panel-anuncio');
+    const formFiltros = document.getElementById('form-filtros');
+    const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+    const formAnuncio = document.getElementById('form-anuncio');
+    const tituloForm = document.getElementById('titulo-form');
+    const btnGuardar = document.getElementById('btn-guardar');
+    const btnCancelar = document.getElementById('btn-cancelar');
+    const estado = document.getElementById('estado');
+    const lista = document.getElementById('lista-anuncios');
 
-      <input type="text" id="editar-sistema" placeholder="Sistema" required />
+    const campos = {
+      id: document.getElementById('anuncio-id'),
+      titulo: document.getElementById('titulo'),
+      tipo_anuncio: document.getElementById('tipo_anuncio'),
+      sistema_juego: document.getElementById('sistema_juego'),
+      modalidad_o_tipo: document.getElementById('modalidad_o_tipo'),
+      rol_buscado: document.getElementById('rol_buscado'),
+      experiencia_req: document.getElementById('experiencia_req'),
+      plazas_disponibles: document.getElementById('plazas_disponibles'),
+      contacto: document.getElementById('contacto'),
+      descripcion: document.getElementById('descripcion'),
+    };
 
-      <select id="editar-modalidad" required>
-        <option value="">Modalidad...</option>
-        <option value="ONLINE">Online</option>
-        <option value="PRESENCIAL">Presencial</option>
-      </select>
+    function actualizarUiSesion() {
+      if (usuarioActual) {
+        infoSesion.textContent = `Sesión iniciada: ${usuarioActual.nombre_usuario} (${usuarioActual.email})`;
+        btnLogout.hidden = false;
+        panelAuth.hidden = true;
+        panelAnuncio.hidden = false;
+      } else {
+        infoSesion.textContent = 'Modo invitado (inicia sesión para publicar o gestionar tus anuncios)';
+        btnLogout.hidden = true;
+        panelAuth.hidden = false;
+        panelAnuncio.hidden = true;
+        resetFormulario();
+      }
+    }
 
-      <input type="text" id="editar-rol" placeholder="Rol buscado" required />
-      <input type="text" id="editar-experiencia" placeholder="Experiencia req." required />
-      <input type="number" id="editar-plazas" min="0" step="1" placeholder="Plazas disponibles" required />
-      <input type="text" id="editar-contacto" placeholder="Contacto" required />
+    async function comprobarSesion() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (res.ok) {
+          usuarioActual = await res.json();
+        } else {
+          usuarioActual = null;
+        }
+      } catch {
+        usuarioActual = null;
+      }
+      actualizarUiSesion();
+    }
 
-      <textarea id="editar-descripcion" placeholder="Descripción de la partida..." required></textarea>
+    function construirQueryFiltros() {
+      const params = new URLSearchParams();
+      const pares = [
+        ['tipo_anuncio', document.getElementById('filtro-tipo').value.trim()],
+        ['sistema_juego', document.getElementById('filtro-sistema').value.trim()],
+        ['modalidad_o_tipo', document.getElementById('filtro-modalidad').value.trim()],
+        ['q', document.getElementById('filtro-q').value.trim()],
+      ];
+      for (const [k, v] of pares) {
+        if (v) params.set(k, v);
+      }
+      const qs = params.toString();
+      return qs ? `/api/anuncios?${qs}` : '/api/anuncios';
+    }
 
-      <div class="acciones">
-        <button type="submit" id="btn-guardar-edicion">Guardar cambios</button>
-        <button type="button" id="btn-cancelar-edicion">Cancelar</button>
-      </div>
-    </form>
-    <p id="mensaje-editar"></p>
-  </section>
+    function resetFormulario() {
+      formAnuncio.reset();
+      campos.id.value = '';
+      campos.tipo_anuncio.value = 'BUSCO_JUGADORES';
+      campos.modalidad_o_tipo.value = 'ONLINE';
+      campos.plazas_disponibles.value = '1';
+      tituloForm.textContent = 'Crear anuncio';
+      btnGuardar.textContent = 'Publicar anuncio';
+      btnCancelar.hidden = true;
+    }
 
-  <section>
-    <h2>Buscar y filtrar</h2>
-    <form id="form-filtros" class="grid">
-      <select id="filtro-tipo">
-        <option value="">Todos los tipos</option>
-        <option value="BUSCO_JUGADORES">Busco jugadores</option>
-        <option value="BUSCO_MASTER">Busco máster</option>
-      </select>
+    function cargarEnFormulario(a) {
+      campos.id.value = a.id;
+      campos.titulo.value = a.titulo || '';
+      campos.tipo_anuncio.value = a.tipo_anuncio === 'BUSCO_MASTER' ? 'BUSCO_MASTER' : 'BUSCO_JUGADORES';
+      campos.sistema_juego.value = a.sistema_juego || '';
+      campos.modalidad_o_tipo.value = a.modalidad_o_tipo === 'PRESENCIAL' ? 'PRESENCIAL' : 'ONLINE';
+      campos.rol_buscado.value = a.rol_buscado || '';
+      campos.experiencia_req.value = a.experiencia_req || '';
+      campos.plazas_disponibles.value = a.plazas_disponibles ?? '1';
+      campos.contacto.value = a.contacto || '';
+      campos.descripcion.value = a.descripcion || '';
+      tituloForm.textContent = `Editar anuncio #${a.id}`;
+      btnGuardar.textContent = 'Guardar cambios';
+      btnCancelar.hidden = false;
+      panelAnuncio.hidden = false;
+      formAnuncio.scrollIntoView({ behavior: 'smooth' });
+    }
 
-      <input type="text" id="filtro-sistema" placeholder="Sistema (ej. D&D 5e)" />
+    function renderAnuncios(anuncios) {
+      lista.innerHTML = '';
+      for (const a of anuncios) {
+        const card = document.createElement('article');
+        card.className = 'anuncio';
 
-      <select id="filtro-modalidad">
-        <option value="">Todas las modalidades</option>
-        <option value="ONLINE">Online</option>
-        <option value="PRESENCIAL">Presencial</option>
-      </select>
+        const h2 = document.createElement('h2');
+        h2.textContent = `${a.titulo} (#${a.id})`;
 
-      <input type="text" id="filtro-q" placeholder="Buscar en título o descripción..." />
+        const autorTexto = a.autor_nombre || a.nombre_usuario || `#${a.usuario_id}`;
+        const meta = document.createElement('p');
+        meta.textContent = `${a.sistema_juego} · ${a.tipo_anuncio}${a.modalidad_o_tipo ? ' · ' + a.modalidad_o_tipo : ''} · Autor: ${autorTexto}`;
 
-      <div class="acciones">
-        <button type="submit">Filtrar</button>
-        <button type="button" id="btn-limpiar">Limpiar</button>
-      </div>
-    </form>
-  </section>
+        const desc = document.createElement('p');
+        desc.textContent = a.descripcion || '';
 
-  <p id="estado">Cargando anuncios...</p>
-  <div id="lista-anuncios"></div>
+        card.append(h2, meta);
+        if (a.descripcion) card.append(desc);
 
-  <script src="app.js"></script>
+        const esAutor = usuarioActual && Number(a.usuario_id) === Number(usuarioActual.id);
+        if (esAutor) {
+          const acciones = document.createElement('div');
+          acciones.className = 'acciones';
+
+          const btnEditar = document.createElement('button');
+          btnEditar.type = 'button';
+          btnEditar.textContent = 'Editar';
+          btnEditar.addEventListener('click', () => cargarEnFormulario(a));
+
+          const btnBorrar = document.createElement('button');
+          btnBorrar.type = 'button';
+          btnBorrar.textContent = 'Borrar';
+          btnBorrar.addEventListener('click', () => borrarAnuncio(a.id));
+
+          acciones.append(btnEditar, btnBorrar);
+          card.append(acciones);
+        }
+
+        lista.append(card);
+      }
+    }
+
+    async function cargarAnuncios() {
+      estado.textContent = 'Cargando...';
+      try {
+        const res = await fetch(construirQueryFiltros(), { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const anuncios = await res.json();
+        estado.textContent = `Anuncios encontrados: ${anuncios.length}`;
+        renderAnuncios(anuncios);
+      } catch (err) {
+        estado.textContent = `Error al cargar: ${err.message}`;
+      }
+    }
+
+    async function borrarAnuncio(id) {
+      if (!confirm(`¿Borrar el anuncio #${id}?`)) return;
+      try {
+        const res = await fetch(`/api/anuncios/${id}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        if (campos.id.value === String(id)) resetFormulario();
+        await cargarAnuncios();
+      } catch (err) {
+        estado.textContent = `Error al borrar: ${err.message}`;
+      }
+    }
+
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      mensajeAuth.textContent = '';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-password').value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        usuarioActual = data;
+        formLogin.reset();
+        actualizarUiSesion();
+        await cargarAnuncios();
+      } catch (err) {
+        mensajeAuth.textContent = `Error de login: ${err.message}`;
+      }
+    });
+
+    formRegister.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      mensajeAuth.textContent = '';
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            nombre_usuario: document.getElementById('reg-usuario').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            password: document.getElementById('reg-password').value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        usuarioActual = data;
+        formRegister.reset();
+        actualizarUiSesion();
+        await cargarAnuncios();
+      } catch (err) {
+        mensajeAuth.textContent = `Error de registro: ${err.message}`;
+      }
+    });
+
+    btnLogout.addEventListener('click', async () => {
+      mensajeAuth.textContent = '';
+      const res = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        mensajeAuth.textContent = `Error al cerrar sesión: HTTP ${res.status}`;
+        return;
+      }
+      usuarioActual = null;
+      actualizarUiSesion();
+      await cargarAnuncios();
+    });
+
+    formAnuncio.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = campos.id.value.trim();
+      const plazasNum = Number(campos.plazas_disponibles.value);
+      const payload = {
+        titulo: campos.titulo.value.trim(),
+        tipo_anuncio: campos.tipo_anuncio.value,
+        sistema_juego: campos.sistema_juego.value.trim(),
+        modalidad_o_tipo: campos.modalidad_o_tipo.value,
+        rol_buscado: campos.rol_buscado.value.trim() || null,
+        experiencia_req: campos.experiencia_req.value.trim() || null,
+        plazas_disponibles: Number.isInteger(plazasNum) && plazasNum >= 1 ? plazasNum : 1,
+        contacto: campos.contacto.value.trim(),
+        descripcion: campos.descripcion.value.trim(),
+      };
+
+      const url = id ? `/api/anuncios/${id}` : '/api/anuncios';
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        resetFormulario();
+        await cargarAnuncios();
+      } catch (err) {
+        estado.textContent = `Error al guardar: ${err.message}`;
+      }
+    });
+
+    formFiltros.addEventListener('submit', (e) => {
+      e.preventDefault();
+      cargarAnuncios();
+    });
+
+    btnLimpiar.addEventListener('click', () => {
+      formFiltros.reset();
+      cargarAnuncios();
+    });
+
+    btnCancelar.addEventListener('click', resetFormulario);
+
+    (async function init() {
+      await comprobarSesion();
+      await cargarAnuncios();
+    })();
+  </script>
 </body>
 </html>

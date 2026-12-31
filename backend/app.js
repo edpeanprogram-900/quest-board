@@ -7,7 +7,12 @@ const anunciosRoutes = require('./routes/anuncios.routes');
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+const { attachUser } = require('./auth.middleware');
+const authRoutes = require('./routes/auth.routes');
+
 app.use(express.json());
+app.use(attachUser);
+app.use('/api/auth', authRoutes);
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 app.get('/api/health', async (req, res) => {
